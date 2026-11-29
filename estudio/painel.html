@@ -359,7 +359,7 @@ const statusLabel=id=>(STATUS.find(s=>s.id===id)||{label:id}).label;
 const typeLabel=id=>(TYPES.find(t=>t.id===id)||{label:id}).label;
 
 const state={profiles:[],orders:[],metrics:{},tab:"inicio",orderProfile:null,orderType:"reel",editProfile:null,boardFilter:"todos",pendingFiles:[],ideas:[],ideaProfile:null,ideaFilter:"todos",showUsed:false,ideaInUse:null};
-let db=null, assets=null, sample=null;
+let db=null, assets=null, sample=null, downloads=null;
 
 const $=s=>document.querySelector(s);
 const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(v==null)continue;if(k==="class")n.className=v;else if(k==="style")n.setAttribute("style",v);else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v);}for(const k of kids.flat()){if(k==null||k===false)continue;n.append(k.nodeType?k:document.createTextNode(String(k)));}return n;};
@@ -541,6 +541,18 @@ function drawOrder(){
   const refs=(o.referencias||"").split("\n").filter(Boolean).map(l=>{const m=l.match(/https:\/\/\S+/);return el("div",{},m?[el("a",{href:m[0],target:"_blank",rel:"noopener"},m[0].length>60?m[0].slice(0,60)+"…":m[0])," "+l.replace(m[0],"").trim()]:l);});
   const thumbs=(o.arquivos||[]).map(a=>{const src="/_blob/"+encodeURIComponent(a.id);return (a.tipo||"").startsWith("video")?el("video",{src,controls:"",preload:"metadata"}):el("img",{src,alt:a.nome||"referência"});});
   const delivered=[];
+  for(const vd of (ent.videos||[])){
+    if(!vd||!/^[0-9a-f]{32}$/.test(vd.id||""))continue;
+    const src="/_blob/"+vd.id, nome=String(vd.nome||"video.mp4");
+    const dl=el("button",{type:"button",onclick:async()=>{
+      if(!downloads){toast("Baixar não está disponível nesta visualização. Abra o vídeo e salve por lá.");return;}
+      dl.disabled=true;dl.textContent="Preparando…";
+      try{const b=await (await fetch(src)).blob();await downloads.save({filename:nome,data:b});toast("Vídeo salvo");}
+      catch(e){toast(e&&e.code==="declined"?"Download cancelado.":"Não consegui baixar: "+((e&&e.message)||e));}
+      finally{dl.disabled=false;dl.textContent="Baixar vídeo";}
+    }},"Baixar vídeo");
+    delivered.push(el("video",{src,controls:"",playsinline:"",preload:"metadata",style:"width:100%;max-width:340px;border-radius:12px;background:#000;aspect-ratio:9/16"}),el("div",{class:"form-actions",style:"margin-top:0"},dl,el("span",{class:"muted small"},nome)));
+  }
   if(ent.resumo)delivered.push(el("div",{class:"pre"},ent.resumo));
   if(ent.roteiro)delivered.push(el("h4",{},"Roteiro"),el("div",{class:"pre"},ent.roteiro));
   if(ent.legenda)delivered.push(el("h4",{},"Legenda"),el("div",{class:"pre"},ent.legenda),el("div",{},el("button",{type:"button",onclick:()=>copy(ent.legenda)},"Copiar legenda")));
@@ -827,6 +839,7 @@ async function boot(){
   window.claude.use("assets").then(a=>{assets=a;if(!a)$("#o_files").closest("label").hidden=true;});
   window.claude.use("sample").then(s=>{sample=s;if(!s)$("#btnIdeas").hidden=true;});
   window.claude.use("mcp").then(m=>{mcp=m;renderProfTabs();});
+  window.claude.use("downloads").then(d=>{downloads=d;});
   const err=e=>{$("#conn").textContent="Erro ao ler dados: "+(e.message||e.code);};
   db.collection("perfis").orderBy("ordem").onSnapshot(s=>{state.profiles=s.docs.map(d=>({id:d.id,...d.data()}));render();},err);
   db.collection("pedidos").orderBy("criadoEm","desc").onSnapshot(s=>{state.orders=s.docs.map(d=>({id:d.id,...d.data()}));render();if(openId&&!editingOrder)drawOrder();},err);

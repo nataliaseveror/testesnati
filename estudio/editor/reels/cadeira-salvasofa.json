@@ -1,0 +1,20 @@
+{
+  "bruto": "bruto.mp4",
+  "velocidade": 1.3,
+  "trechos": [[0, 15.5]],
+  "zoom": 1.08,
+  "estilo": "estilos/estofados.json",
+  "textos": [
+    {"de": 0.0, "ate": 2.6, "texto": "ESSA CADEIRA\n*PARECIA* LIMPA..."},
+    {"de": 2.7, "ate": 5.3, "texto": "MAS O TECIDO\nGUARDA *SUJEIRA*"},
+    {"de": 5.4, "ate": 8.0, "texto": "*ÁCAROS*, SUOR\nE POEIRA"},
+    {"de": 8.1, "ate": 11.9, "texto": "HIGIENIZAÇÃO\n*PROFUNDA*"}
+  ],
+  "final": {
+    "logo": "/home/user/testesnati/estudio/marcas/salvasofa/logo.jpg",
+    "fundo": "#073c4e",
+    "duracao": 3.2,
+    "linhas": ["Atendemos POA e Vale dos Sinos"],
+    "chamada": " CHAMA NO DIRECT PARA ORÇAMENTO "
+  }
+}
