@@ -493,10 +493,46 @@ function renderPerf(){
 }
 
 /* ---------- Detalhe do pedido ---------- */
-function closeDrawer(){$("#drawerRoot").replaceChildren();openId=null;}
-let openId=null;
+function closeDrawer(){$("#drawerRoot").replaceChildren();openId=null;editingOrder=false;}
+let openId=null, editingOrder=false;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer();});
-function openOrder(id){openId=id;drawOrder();}
+function openOrder(id){openId=id;editingOrder=false;drawOrder();}
+function orderEditForm(o){
+  const sel=(id,opts,val)=>{const s=el("select",{id});for(const[v,l]of opts){const op=el("option",{value:v},l);if(v===val)op.selected=true;s.append(op);}return s;};
+  const inp=(id,val,type)=>{const i=el("input",{type:type||"text",id});i.value=val||"";return i;};
+  const ta=(id,val)=>{const t=el("textarea",{id});t.value=val||"";return t;};
+  const lab=(text,ctrl,full)=>el("label",{class:"f"+(full?" full":""),for:ctrl.id},text,ctrl);
+  const f={perfil:sel("e_perfil",state.profiles.map(p=>[p.id,p.nome]),o.perfilId),tipo:sel("e_tipo",TYPES.map(t=>[t.id,t.label]),o.tipo),
+    titulo:inp("e_titulo",o.titulo),data:inp("e_data",o.dataPostagem,"date"),tom:inp("e_tom",o.tom),cta:inp("e_cta",o.cta),
+    bruto:inp("e_bruto",o.linkBruto),ideia:ta("e_ideia",o.ideia),refs:ta("e_refs",o.referencias),
+    status:sel("e_status",STATUS.map(s=>[s.id,s.label]),o.status)};
+  const jaFeito=["revisar","aprovado","publicado"].includes(o.status);
+  const refazer=el("input",{type:"checkbox",id:"e_refazer"});refazer.checked=jaFeito;
+  const msg=el("span",{class:"muted small"});
+  const save=el("button",{type:"submit",class:"primary"},"Salvar alterações");
+  const form=el("form",{class:"block",novalidate:""},el("h4",{},"Editar pedido"),
+    el("div",{class:"fields"},
+      lab("Perfil",f.perfil),lab("Formato",f.tipo),lab("Título",f.titulo),lab("Postar em",f.data),
+      lab("Tom de voz",f.tom),lab("Chamada para ação",f.cta),lab("Material bruto",f.bruto,true),
+      lab("Ideia",f.ideia,true),lab("Referências",f.refs,true),lab("Etapa",f.status)),
+    jaFeito?el("label",{style:"display:flex;gap:8px;align-items:center;font-size:14px"},refazer,"Mandar de volta para a fila, para o assistente refazer com as mudanças"):null,
+    el("div",{class:"form-actions"},save,el("button",{type:"button",class:"ghost",onclick:()=>{editingOrder=false;drawOrder();}},"Cancelar"),msg));
+  f.status.addEventListener("change",()=>{if(jaFeito)refazer.checked=false;});
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!f.ideia.value.trim()){msg.textContent="A ideia não pode ficar vazia.";f.ideia.focus();return;}
+    let status=f.status.value;
+    if(jaFeito&&refazer.checked)status="fila";
+    const upd={perfilId:f.perfil.value,tipo:f.tipo.value,titulo:f.titulo.value.trim()||f.ideia.value.trim().slice(0,60),
+      dataPostagem:f.data.value||"",tom:f.tom.value.trim(),cta:f.cta.value.trim(),linkBruto:f.bruto.value.trim(),
+      ideia:f.ideia.value.trim(),referencias:f.refs.value.trim(),status,atualizadoEm:new Date().toISOString()};
+    if(status!==o.status)upd.conversa=[...(o.conversa||[]),{de:"voce",texto:"Editei o pedido"+(status==="fila"?" e mandei de volta para a fila.":"."),em:upd.atualizadoEm}];
+    save.disabled=true;msg.textContent="Salvando…";
+    try{await db.collection("pedidos").doc(o.id).update(upd);editingOrder=false;toast("Pedido atualizado");drawOrder();}
+    catch(err){msg.textContent="Não consegui salvar: "+(err.message||err.code);save.disabled=false;}
+  });
+  return form;
+}
 function drawOrder(){
   const o=state.orders.find(x=>x.id===openId);if(!o){closeDrawer();return;}
   const p=profById(o.perfilId);const ent=o.entrega||{};
@@ -531,7 +567,9 @@ function drawOrder(){
         el("h2",{},o.titulo||"Sem título")),
         el("button",{type:"button",class:"ghost","aria-label":"Fechar",onclick:closeDrawer},"Fechar")),
       delivered.length?el("div",{class:"block"},el("h4",{},"Entrega do assistente"),...delivered):null,
-      el("div",{class:"block"},el("h4",{},"Seu pedido"),
+      editingOrder?orderEditForm(o):el("div",{class:"block"},
+        el("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px"},el("h4",{},"Seu pedido"),
+          el("button",{type:"button",onclick:()=>{editingOrder=true;drawOrder();}},"Editar pedido")),
         el("dl",{class:"kv"},
           el("dt",{},"Formato"),el("dd",{},typeLabel(o.tipo)),
           el("dt",{},"Postar em"),el("dd",{},o.dataPostagem?fmtDate(o.dataPostagem):"Sem data"),
@@ -791,7 +829,7 @@ async function boot(){
   window.claude.use("mcp").then(m=>{mcp=m;renderProfTabs();});
   const err=e=>{$("#conn").textContent="Erro ao ler dados: "+(e.message||e.code);};
   db.collection("perfis").orderBy("ordem").onSnapshot(s=>{state.profiles=s.docs.map(d=>({id:d.id,...d.data()}));render();},err);
-  db.collection("pedidos").orderBy("criadoEm","desc").onSnapshot(s=>{state.orders=s.docs.map(d=>({id:d.id,...d.data()}));render();if(openId)drawOrder();},err);
+  db.collection("pedidos").orderBy("criadoEm","desc").onSnapshot(s=>{state.orders=s.docs.map(d=>({id:d.id,...d.data()}));render();if(openId&&!editingOrder)drawOrder();},err);
   db.collection("ideias").orderBy("criadoEm","desc").onSnapshot(s=>{state.ideas=s.docs.map(d=>({id:d.id,...d.data()}));render();},err);
   db.collection("metricas").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());state.metrics=m;render();},err);
 }
