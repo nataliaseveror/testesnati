@@ -553,6 +553,10 @@ function drawOrder(){
     }},"Baixar vídeo");
     delivered.push(el("video",{src,controls:"",playsinline:"",preload:"metadata",style:"width:100%;max-width:340px;border-radius:12px;background:#000;aspect-ratio:9/16"}),el("div",{class:"form-actions",style:"margin-top:0"},dl,el("span",{class:"muted small"},nome)));
   }
+  for(const im of (ent.imagens||[])){
+    if(!im||!/^[0-9a-f]{32}$/.test(im.id||""))continue;
+    delivered.push(el("img",{src:"/_blob/"+im.id,alt:String(im.nome||"prévia do post"),style:"width:100%;max-width:360px;border-radius:12px;border:1px solid var(--line)"}));
+  }
   if(ent.resumo)delivered.push(el("div",{class:"pre"},ent.resumo));
   if(ent.roteiro)delivered.push(el("h4",{},"Roteiro"),el("div",{class:"pre"},ent.roteiro));
   if(ent.legenda)delivered.push(el("h4",{},"Legenda"),el("div",{class:"pre"},ent.legenda),el("div",{},el("button",{type:"button",onclick:()=>copy(ent.legenda)},"Copiar legenda")));
