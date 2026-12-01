@@ -129,6 +129,55 @@ def pilula_png(texto, destino, fonte_ttf, cor_fundo, cor_texto, largura_max, alt
     img.resize((w, h), Image.LANCZOS).save(destino)
 
 
+def cartela_final(F, L, W, H, fontes, base, tmp):
+    """Cartela final da marca: logo entrando, linhas de apoio e chamada em pílula. Devolve o MP4."""
+    d = float(F.get("duracao", 3))
+    logo = (base / F["logo"]).resolve()
+    fim_ass = tmp / "fim.ass"
+    tam = round(H * 0.034)
+    yl = round(H * 0.70)
+    lin = [f"Dialogue: 0,0:00:00.35,{t_ass(d)},F,,0,0,0,,{{\\move({W//2},{yl+40},{W//2},{yl},0,260)\\fad(220,0)}}{t}" for t in F.get("linhas", [])]
+    pil = None
+    if F.get("chamada"):
+        pil = tmp / "chamada.png"
+        pilula_png(F["chamada"], pil, fontes / "Fredoka.ttf", L["cor_destaque"], F.get("fundo", "#073c4e"),
+                   round(W * 0.84), round(H * 0.038))
+    fim_ass.write_text(f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: F,Montserrat,{tam},{cor_ass(L['cor'])},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+""" + "\n".join(lin) + "\n", encoding="utf-8")
+    fim = tmp / "fim.mp4"
+    lw = round(W * 0.86)
+    entradas = ["-f", "lavfi", "-i", f"color=c={F.get('fundo', '#073c4e')}:s={W}x{H}:r=30:d={d}",
+                "-loop", "1", "-framerate", "30", "-t", str(d), "-i", str(logo),
+                "-f", "lavfi", "-t", str(d), "-i", "anullsrc=r=48000:cl=stereo"]
+    fcf = (f"[1:v]scale={lw}:-1,colorkey=0x{F.get('fundo', '#073c4e').lstrip('#')}:0.09:0.06,format=rgba,"
+           f"scale=w='{lw}*(0.82+0.18*min(1,t/0.35)+0.03*sin(min(1,t/0.35)*PI))':h=-1:eval=frame,"
+           f"fade=in:st=0:d=0.3:alpha=1[lg];"
+           f"[0:v][lg]overlay=x=(W-w)/2:y=H*0.35-h/2:eval=frame,subtitles='{fim_ass}':fontsdir='{fontes}'[bg]")
+    if pil:
+        entradas += ["-loop", "1", "-framerate", "30", "-t", str(d), "-i", str(pil)]
+        # a pílula entra quicando (0,6 s) e depois "respira" devagar para chamar o clique
+        fcf += (f";[3:v]format=rgba,scale=w='iw*if(lt(t,0.6),0.01,if(lt(t,0.85),0.6+0.5*(t-0.6)/0.25,"
+                f"if(lt(t,1.0),1.1-0.1*(t-0.85)/0.15,1+0.035*sin((t-1)*2*PI*1.2))))':h=-1:eval=frame[pl];"
+                f"[bg][pl]overlay=x=(W-w)/2:y=H*0.80-h/2:eval=frame,setsar=1[v]")
+    else:
+        fcf += ";[bg]setsar=1[v]"
+    rodar(["ffmpeg", "-y", *entradas, "-filter_complex", fcf,
+           "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac",
+           "-t", str(d), str(fim)])
+    return fim
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("roteiro", type=Path)
@@ -169,51 +218,7 @@ def main():
             rodar(["ffmpeg", "-y", "-i", str(corpo), "-c", "copy", "-movflags", "+faststart", str(a.saida)])
             return
         # 2. cartela final
-        F = R["final"]
-        d = float(F.get("duracao", 3))
-        logo = (base / F["logo"]).resolve()
-        fim_ass = tmp / "fim.ass"
-        tam = round(H * 0.034)
-        yl = round(H * 0.70)
-        lin = [f"Dialogue: 0,0:00:00.35,{t_ass(d)},F,,0,0,0,,{{\\move({W//2},{yl+40},{W//2},{yl},0,260)\\fad(220,0)}}{t}" for t in F.get("linhas", [])]
-        pil = None
-        if F.get("chamada"):
-            pil = tmp / "chamada.png"
-            pilula_png(F["chamada"], pil, fontes / "Fredoka.ttf", L["cor_destaque"], F.get("fundo", "#073c4e"),
-                       round(W * 0.84), round(H * 0.038))
-        fim_ass.write_text(f"""[Script Info]
-ScriptType: v4.00+
-PlayResX: {W}
-PlayResY: {H}
-ScaledBorderAndShadow: yes
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: F,Montserrat,{tam},{cor_ass(L['cor'])},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-""" + "\n".join(lin) + "\n", encoding="utf-8")
-        fim = tmp / "fim.mp4"
-        lw = round(W * 0.86)
-        entradas = ["-f", "lavfi", "-i", f"color=c={F.get('fundo', '#073c4e')}:s={W}x{H}:r=30:d={d}",
-                    "-loop", "1", "-framerate", "30", "-t", str(d), "-i", str(logo),
-                    "-f", "lavfi", "-t", str(d), "-i", "anullsrc=r=48000:cl=stereo"]
-        fcf = (f"[1:v]scale={lw}:-1,colorkey=0x{F.get('fundo', '#073c4e').lstrip('#')}:0.09:0.06,format=rgba,"
-               f"scale=w='{lw}*(0.82+0.18*min(1,t/0.35)+0.03*sin(min(1,t/0.35)*PI))':h=-1:eval=frame,"
-               f"fade=in:st=0:d=0.3:alpha=1[lg];"
-               f"[0:v][lg]overlay=x=(W-w)/2:y=H*0.35-h/2:eval=frame,subtitles='{fim_ass}':fontsdir='{fontes}'[bg]")
-        if pil:
-            entradas += ["-loop", "1", "-framerate", "30", "-t", str(d), "-i", str(pil)]
-            # a pílula entra quicando (0,6 s) e depois "respira" devagar para chamar o clique
-            fcf += (f";[3:v]format=rgba,scale=w='iw*if(lt(t,0.6),0.01,if(lt(t,0.85),0.6+0.5*(t-0.6)/0.25,"
-                    f"if(lt(t,1.0),1.1-0.1*(t-0.85)/0.15,1+0.035*sin((t-1)*2*PI*1.2))))':h=-1:eval=frame[pl];"
-                    f"[bg][pl]overlay=x=(W-w)/2:y=H*0.80-h/2:eval=frame,setsar=1[v]")
-        else:
-            fcf += ";[bg]setsar=1[v]"
-        rodar(["ffmpeg", "-y", *entradas, "-filter_complex", fcf,
-               "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac",
-               "-t", str(d), str(fim)])
+        fim = cartela_final(R["final"], L, W, H, fontes, base, tmp)
         # 3. junta com transição
         dur = float(rodar(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(corpo)]).stdout)
         off = max(0.0, dur - 0.4)

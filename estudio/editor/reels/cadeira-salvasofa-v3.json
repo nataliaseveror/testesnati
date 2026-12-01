@@ -1,0 +1,33 @@
+{
+  "bruto": "bruto.mp4",
+  "estilo": "estilos/estofados.json",
+  "volume_ambiente": 0.3,
+  "cenas": [
+    {"tipo": "clipe", "de": 0.0, "ate": 2.0, "vel": 1.0, "zoom": [1.9, 1.25], "centro": [0.33, 0.62], "tremor": 0.35,
+     "texto": "ESSA CADEIRA\n*PARECIA* LIMPA..."},
+    {"tipo": "clipe", "de": 2.0, "ate": 4.2, "vel": 2.6, "zoom": [1.25, 1.0], "centro": [0.4, 0.6], "flash": true},
+    {"tipo": "congela", "em": 4.2, "dur": 2.4, "zoom": [1.0, 1.85], "centro": [0.40, 0.66], "flash": true,
+     "texto": "OLHA A *DIFERENÇA*",
+     "etiquetas": [
+       {"texto": "AINDA SUJO", "ponto": [205, 492], "estilo": "sujo", "de": 0.6},
+       {"texto": "JÁ LIMPO", "ponto": [190, 625], "estilo": "limpo", "de": 1.0}]},
+    {"tipo": "clipe", "de": 4.4, "ate": 7.0, "vel": 1.2, "zoom": [1.7, 1.35], "centro": [0.36, 0.62], "flash": true,
+     "texto": "A EXTRATORA PUXA\nA *SUJEIRA* DO TECIDO"},
+    {"tipo": "clipe", "de": 7.0, "ate": 11.0, "vel": 3.0, "zoom": [1.1, 1.0], "centro": [0.45, 0.55],
+     "texto": "*ÁCAROS*, SUOR\nE POEIRA FORA"},
+    {"tipo": "clipe", "de": 11.0, "ate": 14.9, "vel": 1.5, "zoom": [1.45, 1.15], "centro": [0.5, 0.36], "flash": true,
+     "texto": "AGORA O *ENCOSTO*!"},
+    {"tipo": "congela", "em": 15.2, "dur": 2.2, "zoom": [1.0, 1.7], "centro": [0.5, 0.42], "flash": true,
+     "texto": "HIGIENIZAÇÃO\n*PROFUNDA*",
+     "etiquetas": [
+       {"texto": "JÁ LIMPO", "ponto": [250, 290], "estilo": "limpo", "de": 0.6},
+       {"texto": "AINDA SUJO", "ponto": [235, 410], "estilo": "sujo", "de": 1.0}]}
+  ],
+  "final": {
+    "logo": "/home/user/testesnati/estudio/marcas/salvasofa/logo.jpg",
+    "fundo": "#073c4e",
+    "duracao": 3.2,
+    "linhas": ["Atendemos POA e Vale dos Sinos"],
+    "chamada": "CHAMA NO DIRECT\nPARA ORÇAMENTO"
+  }
+}
