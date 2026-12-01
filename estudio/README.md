@@ -31,13 +31,18 @@ Status: `fila` → `produzindo` → `revisar` → (`ajustes` → `produzindo` �
 2. Marcar `produzindo`.
 3. Produzir conforme o tipo:
    - **Reel / YouTube**: pegar o arquivo `linkBruto` na pasta `Estúdio Nati/Brutos` do computador da Nati (conectado por Remote Control), gerar o estilo do perfil em JSON a partir de `perfil.estilo`, rodar `editor/editar.py` lá, salvar o resultado em `Estúdio Nati/Editados` e colocar o link em `entrega.links`. Escrever roteiro, título e legenda.
-   - **Carrossel / Post**: texto de cada lâmina e arte no Canva com as cores e fontes do perfil; link do Canva em `entrega.links`.
+   - **Carrossel**: conector **CarrosseIA** (`criar_carrossel`), roteiro no tom do perfil, `perfil` = handle sem @. Sem fotos no pedido → `capa:'ia'` com cena tirada da ideia (autorizado pela Nati); com fotos → `capa:'propria'`. Conferir `meus_creditos` antes (criar = 1 crédito, capa IA = 10). Link em `entrega.links`.
+   - **Post estático**: sem arquivo → imagem gerada por IA (Canva), seguindo `perfil.estilo.posts`; link em `entrega.links`.
    - **Roteiro**: gancho (3s), desenvolvimento, chamada para ação.
    - **Plano do mês**: calendário com dia, formato, tema e gancho, usando `metricas.insights`.
    - Em `ajustes`: ler o último item de `conversa` e refazer só o que foi pedido.
 4. Escrever `entrega`, acrescentar uma mensagem do assistente em `conversa` e marcar `revisar`.
 5. Pedidos `aprovado` com `dataPostagem`: agendar pela Zernio (`posts_create` com o `zernioId` do perfil) e marcar `publicado` quando sair.
 6. "Atualiza o desempenho": ler analytics da Zernio de cada perfil e gravar em `metricas/{perfilId}`, com `insights` em linguagem simples (o que mais alcançou, melhor horário, formato que mais engaja).
+
+## Verificação automática
+
+Tarefa agendada **"Fila do Estúdio Nati"**: todo dia às 17h42 (horário de Brasília), para estar tudo em "Para revisar" às 18h.
 
 ## Editor de vídeo
 
